@@ -9,7 +9,7 @@ MODEL_PATH = ROOT / "models" / "detector.joblib"
 
 st.set_page_config(page_title="AI Code Detector", page_icon="🧠", layout="wide")
 st.title("Бағдарламалық код авторлығын бағалау")
-st.caption("Машиналық оқыту жобасы — Ғабдуллаұлы Дінмұхаммед, ИМАЖ 611")
+st.caption("Машиналық оқыту жобасы — Ғабдуллаұлы Дінмұхаммед, ИМАЖ 611 • v0.2")
 
 if not MODEL_PATH.exists():
     st.error("Модель табылмады. Алдымен: python train_model.py")
