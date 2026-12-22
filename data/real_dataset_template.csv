@@ -1,0 +1,9 @@
+code,label,task_id
+"def add(a, b): return a + b",human,addition_001
+"def calculate_sum(first_value: int, second_value: int) -> int: return first_value + second_value",ai,addition_001
+"def mx(a): return max(a)",human,maximum_001
+"def find_maximum(values: list[int]) -> int: return max(values)",ai,maximum_001
+"def ev(a): return [x for x in a if x % 2 == 0]",human,even_001
+"def filter_even_numbers(values: list[int]) -> list[int]: return [value for value in values if value % 2 == 0]",ai,even_001
+"def rev(s): return s[::-1]",human,reverse_001
+"def reverse_text(source_text: str) -> str: return source_text[::-1]",ai,reverse_001

@@ -1,5 +1,7 @@
 from pathlib import Path
 import html
+import json
+from datetime import datetime, timezone
 import joblib
 import streamlit as st
 
@@ -21,6 +23,7 @@ if not MODEL_PATH.exists():
 model = load_model()["model"]
 st.session_state.setdefault("result", None)
 st.session_state.setdefault("robot_mode", "wave")
+st.session_state.setdefault("history", [])
 
 FEATURE_LABELS = {
     "lines": "Код жолдарының саны",
@@ -115,7 +118,39 @@ default = '''def filter_even(values: list[int]) -> list[int]:
             result.append(value)
     return result
 '''
-code = st.text_area("Python кодын енгізіңіз", default, height=310)
+EXAMPLES = {
+    "AI стиліндегі мысал": default,
+    "Адам стиліндегі қысқа код": """def avg(a):
+    s = 0
+    for x in a:
+        s += x
+    return s / len(a) if a else 0
+""",
+    "Аралас стиль": '''def find_max(numbers):
+    """Find maximum value."""
+    m = numbers[0]
+    for x in numbers:
+        if x > m:
+            m = x
+    return m
+''',
+}
+st.session_state.setdefault("code_input", default)
+
+control_left, control_right = st.columns([1, 1], gap="medium")
+with control_left:
+    selected_example = st.selectbox("Дайын мысал", list(EXAMPLES))
+    if st.button("Мысалды енгізу", use_container_width=True):
+        st.session_state.code_input = EXAMPLES[selected_example]
+with control_right:
+    uploaded = st.file_uploader("Немесе .py файлын жүктеңіз", type=["py"])
+    if uploaded is not None:
+        try:
+            st.session_state.code_input = uploaded.getvalue().decode("utf-8")
+        except UnicodeDecodeError:
+            st.error("Файл UTF-8 форматында сақталуы керек.")
+
+code = st.text_area("Python кодын енгізіңіз", height=310, key="code_input")
 
 if st.button("✦  Кодты талдау", type="primary", use_container_width=True):
     try:
@@ -129,6 +164,13 @@ if st.button("✦  Кодты талдау", type="primary", use_container_width
         reasons = explain_prediction(values, probability)
         st.session_state.result = {"probability":probability,"decision":decision,"mode":mode,"rows":rows,"reasons":reasons}
         st.session_state.robot_mode = mode
+        st.session_state.history.insert(0, {
+            "Уақыт": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            "Нәтиже": decision,
+            "AI ықтималдығы": f"{probability:.1%}",
+            "Жол саны": len(code.splitlines()),
+        })
+        st.session_state.history = st.session_state.history[:10]
     except SyntaxError as exc:
         st.session_state.result = {"error":str(exc),"mode":"error"}
         st.session_state.robot_mode = "error"
@@ -151,5 +193,47 @@ if result:
             st.dataframe({"Белгі":[FEATURE_LABELS.get(x[0],x[0]) for x in rows],"Мән":[round(float(x[1]),3) for x in rows]},hide_index=True,use_container_width=True)
         st.warning("Нәтиже авторлықтың дәлелі емес. Бұл демонстрациялық модель тек ықтималдық береді.")
 
+        report = {
+            "project": "AI Code Detector",
+            "model_version": "0.2",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "probability_ai": round(result["probability"], 6),
+            "decision": result["decision"],
+            "reasons": result["reasons"],
+            "code_statistics": {FEATURE_LABELS.get(k, k): round(float(v), 4) for k, v in result["rows"]},
+            "warning": "Бұл нәтиже авторлықтың дәлелі емес.",
+        }
+        st.download_button(
+            "Нәтиже есебін JSON форматында жүктеу",
+            json.dumps(report, ensure_ascii=False, indent=2),
+            file_name="ai_code_detector_report.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+with st.expander("Бірнеше Python файлын бірге тексеру"):
+    batch_files = st.file_uploader(".py файлдарын таңдаңыз", type=["py"], accept_multiple_files=True, key="batch_files")
+    if st.button("Файлдарды тексеру", use_container_width=True, disabled=not batch_files):
+        batch_results = []
+        for item in batch_files:
+            try:
+                batch_code = item.getvalue().decode("utf-8")
+                compile(batch_code, item.name, "exec")
+                batch_p = float(model.predict_proba([batch_code])[0, 1])
+                batch_decision = "Адамға ұқсайды" if batch_p < .35 else "AI-ға ұқсайды" if batch_p > .65 else "Белгісіз"
+                batch_results.append({"Файл": item.name, "AI ықтималдығы": f"{batch_p:.1%}", "Нәтиже": batch_decision})
+            except (UnicodeDecodeError, SyntaxError) as exc:
+                batch_results.append({"Файл": item.name, "AI ықтималдығы": "—", "Нәтиже": f"Қате: {exc}"})
+        st.dataframe(batch_results, hide_index=True, use_container_width=True)
+
+if st.session_state.history:
+    with st.expander("Соңғы тексерулер тарихы"):
+        st.dataframe(st.session_state.history, hide_index=True, use_container_width=True)
+
 with st.expander("Жоба туралы"):
-    st.markdown("**Орындаған:** Ғабдуллаұлы Дінмұхаммед  \n**Тобы:** ИМАЖ 611  \n**Пән:** Машиналық оқыту\n\nМодель кодтың жазылу ерекшеліктерін және ішкі құрылымын талдайды. 0,35–0,65 аралығы белгісіз деп есептеледі.")
+    about_left, about_right = st.columns(2)
+    with about_left:
+        st.markdown("**Орындаған:** Ғабдуллаұлы Дінмұхаммед  \n**Тобы:** ИМАЖ 611  \n**Пән:** Машиналық оқыту  \n**Нұсқа:** 0.2")
+    with about_right:
+        st.markdown("**Белгілер:** код стилі, ішкі құрылым, таңбалық үлгілер  \n**Шешім:** адам / AI / белгісіз  \n**Құпиялылық:** енгізілген код серверде тұрақты сақталмайды")
+    st.info("Қазіргі модель оқу мақсатындағы жасанды деректермен үйретілген. Нақты ғылыми қорытынды үшін әртүрлі адамдар мен AI жүйелерінен жиналған тәуелсіз деректер қажет.")

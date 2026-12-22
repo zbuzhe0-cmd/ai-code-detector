@@ -34,6 +34,18 @@ streamlit run app.py
 - `app.py` — Streamlit интерфейсі;
 - `models/detector.joblib` — оқытылған модель;
 - `test_detector.py` — негізгі тесттер.
+- `train_from_csv.py` — нақты белгіленген CSV деректерімен әділ топталған бөлу арқылы оқыту;
+- `data/real_dataset_template.csv` — нақты деректер файлының құрылым үлгісі.
+
+## Нақты деректермен оқыту
+
+CSV файлында `code`, `label`, `task_id` бағандары болуы керек. Бір тапсырманың барлық шешімінде `task_id` бірдей болуы тиіс. Бұл ұқсас шешімдердің оқыту және тест бөліктеріне араласып кетуін болдырмайды.
+
+```powershell
+python train_from_csv.py data/your_dataset.csv
+```
+
+Нәтижесінде `models/detector_real.joblib` және `models/evaluation_real.json` файлдары жасалады.
 
 ## Маңызды шектеу
 
