@@ -22,6 +22,64 @@ model = load_model()["model"]
 st.session_state.setdefault("result", None)
 st.session_state.setdefault("robot_mode", "wave")
 
+FEATURE_LABELS = {
+    "lines": "Код жолдарының саны",
+    "mean_line_length": "Жолдың орташа ұзындығы",
+    "blank_ratio": "Бос жолдардың үлесі",
+    "comment_ratio": "Түсіндірме жолдарының үлесі",
+    "docstring": "Функция сипаттамасының болуы",
+    "type_hint_count": "Дерек түрлерін көрсету саны",
+    "mean_identifier_length": "Атаулардың орташа ұзындығы",
+    "unique_token_ratio": "Код элементтерінің әртүрлілігі",
+    "ast_nodes": "Код құрылымындағы элементтер саны",
+    "ast_depth": "Код құрылымының тереңдігі",
+    "functions": "Функциялар саны",
+    "returns": "Нәтиже қайтару саны",
+    "ifs": "Шарттар саны",
+    "loops": "Қайталау әрекеттерінің саны",
+    "calls": "Функция шақыруларының саны",
+    "complexity_proxy": "Код күрделілігінің жуық бағасы",
+}
+
+
+def explain_prediction(values, probability):
+    data = dict(zip(FEATURE_NAMES, values))
+    ai_signals, human_signals = [], []
+    if data["docstring"]:
+        ai_signals.append("Функцияның мақсатын түсіндіретін арнайы сипаттама берілген.")
+    else:
+        human_signals.append("Функцияға арналған толық сипаттама жазылмаған.")
+    if data["type_hint_count"] >= 2:
+        ai_signals.append("Кіріс пен нәтиженің дерек түрлері бірнеше жерде нақты көрсетілген.")
+    elif data["type_hint_count"] == 0:
+        human_signals.append("Айнымалылар мен нәтиженің дерек түрлері көрсетілмеген.")
+    if data["mean_identifier_length"] >= 7:
+        ai_signals.append("Айнымалы және функция атаулары ұзын әрі түсінікті таңдалған.")
+    elif data["mean_identifier_length"] <= 3.5:
+        human_signals.append("Қысқа айнымалы атаулары жиі қолданылған.")
+    if data["blank_ratio"] >= .12:
+        ai_signals.append("Код мағыналық бөліктерге бос жолдармен ұқыпты бөлінген.")
+    if data["comment_ratio"] >= .08:
+        ai_signals.append("Кодта түсіндірме жолдары салыстырмалы түрде көп.")
+    if data["lines"] <= 6 and data["mean_identifier_length"] < 5:
+        human_signals.append("Шешім өте ықшам жазылған және қысқа атауларға сүйенеді.")
+    if data["complexity_proxy"] >= 6:
+        ai_signals.append("Шешім бірнеше шарт пен әрекетке реттеліп бөлінген.")
+
+    if probability > .65:
+        chosen = ai_signals[:4]
+        if not chosen:
+            chosen = ["Кодтағы таңбалар мен құрылым үлгісі үйретілген AI мысалдарына көбірек ұқсайды."]
+    elif probability < .35:
+        chosen = human_signals[:4]
+        if not chosen:
+            chosen = ["Кодтың ықшам жазылуы үйретілген адам мысалдарына көбірек ұқсайды."]
+    else:
+        chosen = (ai_signals[:2] + human_signals[:2])
+        if not chosen:
+            chosen = ["Адам және AI кодына тән белгілер шамалас болғандықтан нақты шешім шығару қиын."]
+    return chosen
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
@@ -68,7 +126,8 @@ if st.button("✦  Кодты талдау", type="primary", use_container_width
         else: decision, mode = "Белгісіз — сарапшы тексеруі қажет", "unknown"
         values = code_features(code)
         rows = sorted(zip(FEATURE_NAMES, values), key=lambda x: abs(float(x[1])), reverse=True)[:8]
-        st.session_state.result = {"probability":probability,"decision":decision,"mode":mode,"rows":rows}
+        reasons = explain_prediction(values, probability)
+        st.session_state.result = {"probability":probability,"decision":decision,"mode":mode,"rows":rows,"reasons":reasons}
         st.session_state.robot_mode = mode
     except SyntaxError as exc:
         st.session_state.result = {"error":str(exc),"mode":"error"}
@@ -84,9 +143,12 @@ if result:
         with left:
             st.metric("AI ықтималдығы",f"{result['probability']:.1%}")
             st.subheader(result["decision"]); st.progress(result["probability"])
+            st.markdown("#### Неліктен осындай нәтиже шықты?")
+            for reason in result["reasons"]:
+                st.markdown(f"- {reason}")
         with right:
             rows=result["rows"]; st.markdown("#### Код сипаттамалары")
-            st.dataframe({"Белгі":[x[0] for x in rows],"Мән":[round(float(x[1]),3) for x in rows]},hide_index=True,use_container_width=True)
+            st.dataframe({"Белгі":[FEATURE_LABELS.get(x[0],x[0]) for x in rows],"Мән":[round(float(x[1]),3) for x in rows]},hide_index=True,use_container_width=True)
         st.warning("Нәтиже авторлықтың дәлелі емес. Бұл демонстрациялық модель тек ықтималдық береді.")
 
 with st.expander("Жоба туралы"):
