@@ -10,7 +10,7 @@ from features import code_features, FEATURE_NAMES
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "detector.joblib"
 
-st.set_page_config(page_title="AI Code Detector", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Код авторлығын анықтау", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
 @st.cache_resource
 def load_model():
@@ -72,7 +72,7 @@ def explain_prediction(values, probability):
     if probability > .65:
         chosen = ai_signals[:4]
         if not chosen:
-            chosen = ["Кодтағы таңбалар мен құрылым үлгісі үйретілген AI мысалдарына көбірек ұқсайды."]
+            chosen = ["Кодтағы таңбалар мен құрылым үлгісі үйретілген ЖИ мысалдарына көбірек ұқсайды."]
     elif probability < .35:
         chosen = human_signals[:4]
         if not chosen:
@@ -80,7 +80,7 @@ def explain_prediction(values, probability):
     else:
         chosen = (ai_signals[:2] + human_signals[:2])
         if not chosen:
-            chosen = ["Адам және AI кодына тән белгілер шамалас болғандықтан нақты шешім шығару қиын."]
+            chosen = ["Адам және ЖИ кодына тән белгілер шамалас болғандықтан нақты шешім шығару қиын."]
     return chosen
 
 st.markdown("""
@@ -107,7 +107,7 @@ div[data-testid="stMetric"],div[data-testid="stDataFrame"],div[data-testid="stAl
 
 def hero_html(mode):
     cls, gesture = {"wave":("wave","👋"),"human":("thumb","👍"),"ai":("thumb","🤖"),"unknown":("wave","❔"),"error":("wave","⚠️")}.get(mode,("wave","👋"))
-    return f'''<section class="hero"><div class="copy"><div class="badge"><span class="dot"></span> ML SYSTEM ONLINE</div><h1>Кодтың авторын<br><span class="gradient">бір сәтте бағала</span></h1><p>Python кодын енгізіңіз. Жүйе оның жазылу ерекшеліктерін талдап, адам немесе жасанды интеллект жазған болуы мүмкін екенін көрсетеді.</p></div><div class="robot-stage"><div class="shadow"></div><div class="gesture">{gesture}</div><div class="robot {cls}"><div class="antenna"></div><div class="head"><div class="face"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div></div><div class="body"><div class="core"><b>AI</b></div></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div></div></section>'''
+    return f'''<section class="hero"><div class="copy"><div class="badge"><span class="dot"></span> МАШИНАЛЫҚ ОҚЫТУ ЖҮЙЕСІ БЕЛСЕНДІ</div><h1>Кодтың авторын<br><span class="gradient">бір сәтте бағала</span></h1><p>Python кодын енгізіңіз. Жүйе оның жазылу ерекшеліктерін талдап, адам немесе жасанды интеллект жазған болуы мүмкін екенін көрсетеді.</p></div><div class="robot-stage"><div class="shadow"></div><div class="gesture">{gesture}</div><div class="robot {cls}"><div class="antenna"></div><div class="head"><div class="face"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div></div><div class="body"><div class="core"><b>ЖИ</b></div></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div></div></section>'''
 
 hero = st.empty()
 default = '''def filter_even(values: list[int]) -> list[int]:
@@ -119,7 +119,7 @@ default = '''def filter_even(values: list[int]) -> list[int]:
     return result
 '''
 EXAMPLES = {
-    "AI стиліндегі мысал": default,
+    "ЖИ стиліндегі мысал": default,
     "Адам стиліндегі қысқа код": """def avg(a):
     s = 0
     for x in a:
@@ -157,7 +157,7 @@ if st.button("✦  Кодты талдау", type="primary", use_container_width
         compile(code, "<input>", "exec")
         probability = float(model.predict_proba([code])[0, 1])
         if probability < .35: decision, mode = "Адам жазған кодқа ұқсайды", "human"
-        elif probability > .65: decision, mode = "AI жазған кодқа ұқсайды", "ai"
+        elif probability > .65: decision, mode = "ЖИ жазған кодқа ұқсайды", "ai"
         else: decision, mode = "Белгісіз — сарапшы тексеруі қажет", "unknown"
         values = code_features(code)
         rows = sorted(zip(FEATURE_NAMES, values), key=lambda x: abs(float(x[1])), reverse=True)[:8]
@@ -165,9 +165,9 @@ if st.button("✦  Кодты талдау", type="primary", use_container_width
         st.session_state.result = {"probability":probability,"decision":decision,"mode":mode,"rows":rows,"reasons":reasons}
         st.session_state.robot_mode = mode
         st.session_state.history.insert(0, {
-            "Уақыт": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            "Уақыт": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M (әлемдік уақыт)"),
             "Нәтиже": decision,
-            "AI ықтималдығы": f"{probability:.1%}",
+            "ЖИ ықтималдығы": f"{probability:.1%}",
             "Жол саны": len(code.splitlines()),
         })
         st.session_state.history = st.session_state.history[:10]
@@ -183,7 +183,7 @@ if result:
     else:
         left,right=st.columns([.82,1.18],gap="large")
         with left:
-            st.metric("AI ықтималдығы",f"{result['probability']:.1%}")
+            st.metric("ЖИ ықтималдығы",f"{result['probability']:.1%}")
             st.subheader(result["decision"]); st.progress(result["probability"])
             st.markdown("#### Неліктен осындай нәтиже шықты?")
             for reason in result["reasons"]:
@@ -194,8 +194,8 @@ if result:
         st.warning("Нәтиже авторлықтың дәлелі емес. Бұл демонстрациялық модель тек ықтималдық береді.")
 
         report = {
-            "project": "AI Code Detector",
-            "model_version": "0.2",
+            "жоба": "Код авторлығын анықтау жүйесі",
+            "модель_нұсқасы": "0.2",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "probability_ai": round(result["probability"], 6),
             "decision": result["decision"],
@@ -204,7 +204,7 @@ if result:
             "warning": "Бұл нәтиже авторлықтың дәлелі емес.",
         }
         st.download_button(
-            "Нәтиже есебін JSON форматында жүктеу",
+            "Нәтиже есебін JSON пішімінде жүктеу",
             json.dumps(report, ensure_ascii=False, indent=2),
             file_name="ai_code_detector_report.json",
             mime="application/json",
@@ -220,10 +220,10 @@ with st.expander("Бірнеше Python файлын бірге тексеру")
                 batch_code = item.getvalue().decode("utf-8")
                 compile(batch_code, item.name, "exec")
                 batch_p = float(model.predict_proba([batch_code])[0, 1])
-                batch_decision = "Адамға ұқсайды" if batch_p < .35 else "AI-ға ұқсайды" if batch_p > .65 else "Белгісіз"
-                batch_results.append({"Файл": item.name, "AI ықтималдығы": f"{batch_p:.1%}", "Нәтиже": batch_decision})
+                batch_decision = "Адамға ұқсайды" if batch_p < .35 else "ЖИ-ға ұқсайды" if batch_p > .65 else "Белгісіз"
+                batch_results.append({"Файл": item.name, "ЖИ ықтималдығы": f"{batch_p:.1%}", "Нәтиже": batch_decision})
             except (UnicodeDecodeError, SyntaxError) as exc:
-                batch_results.append({"Файл": item.name, "AI ықтималдығы": "—", "Нәтиже": f"Қате: {exc}"})
+                batch_results.append({"Файл": item.name, "ЖИ ықтималдығы": "—", "Нәтиже": f"Қате: {exc}"})
         st.dataframe(batch_results, hide_index=True, use_container_width=True)
 
 if st.session_state.history:
@@ -235,5 +235,5 @@ with st.expander("Жоба туралы"):
     with about_left:
         st.markdown("**Орындаған:** Ғабдуллаұлы Дінмұхаммед  \n**Тобы:** ИМАЖ 611  \n**Пән:** Машиналық оқыту  \n**Нұсқа:** 0.2")
     with about_right:
-        st.markdown("**Белгілер:** код стилі, ішкі құрылым, таңбалық үлгілер  \n**Шешім:** адам / AI / белгісіз  \n**Құпиялылық:** енгізілген код серверде тұрақты сақталмайды")
-    st.info("Қазіргі модель оқу мақсатындағы жасанды деректермен үйретілген. Нақты ғылыми қорытынды үшін әртүрлі адамдар мен AI жүйелерінен жиналған тәуелсіз деректер қажет.")
+        st.markdown("**Белгілер:** код стилі, ішкі құрылым, таңбалық үлгілер  \n**Шешім:** адам / ЖИ / белгісіз  \n**Құпиялылық:** енгізілген код серверде тұрақты сақталмайды")
+    st.info("Қазіргі модель оқу мақсатындағы жасанды деректермен үйретілген. Нақты ғылыми қорытынды үшін әртүрлі адамдар мен ЖИ жүйелерінен жиналған тәуелсіз деректер қажет.")
